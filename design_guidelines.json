@@ -1,0 +1,99 @@
+{
+  "theme": "LIGHT",
+  "archetype": "1 (Organic & Earthy)",
+  "emotional_tone": "Tropical, relaxing, approachable, bright, natural.",
+  "colors": {
+    "background": "#FAFAFA",
+    "surface": "#FFFFFF",
+    "surface_secondary": "#F5EBE0",
+    "primary": "#00B4D8",
+    "primary_hover": "#0096C7",
+    "accent": "#D4A373",
+    "text_main": "#03045E",
+    "text_muted": "#4A4E69",
+    "border": "#EAE0D5",
+    "success": "#2D6A4F",
+    "featured_border": "#48CAE4"
+  },
+  "typography": {
+    "font_families": {
+      "heading": "'Outfit', sans-serif",
+      "body": "'Work Sans', sans-serif"
+    },
+    "hierarchy": {
+      "h1": "text-3xl sm:text-4xl font-bold tracking-tight text-[#03045E]",
+      "h2": "text-2xl sm:text-3xl font-semibold tracking-tight text-[#03045E]",
+      "h3": "text-xl sm:text-2xl font-medium text-[#03045E]",
+      "body": "text-base leading-relaxed text-[#4A4E69]",
+      "small": "text-sm text-[#4A4E69]",
+      "label": "text-xs font-bold uppercase tracking-[0.2em] text-[#00B4D8]"
+    }
+  },
+  "layout": {
+    "spacing_system": "Generous spacing. Use p-4, p-6, p-8. Containers with borders must have internal padding.",
+    "container": "mobile-first design. Center content on desktop with max-w-md or max-w-lg and subtle shadow to mimic phone frame.",
+    "grids": {
+      "categories": "grid-cols-2 gap-4",
+      "featured_scroll": "flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 hide-scrollbar",
+      "list": "flex flex-col gap-6"
+    },
+    "borders_and_shadows": {
+      "radius_card": "rounded-3xl",
+      "radius_button": "rounded-full",
+      "shadow_card": "shadow-[0_8px_30px_rgb(0,0,0,0.08)]",
+      "shadow_featured": "shadow-[0_8px_30px_rgba(0,180,216,0.15)]"
+    }
+  },
+  "components": {
+    "cards": {
+      "featured": "Large image card (h-64 w-72), rounded-3xl, 2px border-[#00B4D8], image with gradient overlay (bg-gradient-to-t from-black/60 to-transparent), text anchored at bottom.",
+      "category_button": "Square or slight rectangle aspect ratio, rounded-3xl, shadow-card, bg-white. Large minimalist icon centered, text below.",
+      "listing_card": "Vertical flow. Image on top (h-48) rounded-t-3xl or rounded-3xl with margin, content below. For actions, row of rounded-full icon buttons."
+    },
+    "buttons": {
+      "primary": "rounded-full bg-[#00B4D8] hover:bg-[#0096C7] text-white px-6 py-3 font-medium transition-all shadow-md",
+      "icon_button": "rounded-full p-3 bg-gray-50 hover:bg-[#F5EBE0] text-[#03045E] transition-colors shadow-sm",
+      "whatsapp": "rounded-full bg-[#25D366] text-white p-3 shadow-md hover:bg-[#20BD5A]"
+    },
+    "header": {
+      "style": "sticky top-0 z-50 backdrop-blur-xl bg-white/80 border-b border-[#EAE0D5] flex justify-between items-center px-4 py-3"
+    },
+    "icons": {
+      "library": "lucide-react",
+      "style": "minimalist, stroke-width 1.5, text-[#00B4D8]"
+    }
+  },
+  "interactions_and_motion": {
+    "hover": "Cards lift slightly (-translate-y-1) and shadow deepens. Buttons scale active (active:scale-95).",
+    "transitions": "transition-all duration-300 ease-out"
+  },
+  "media": {
+    "home_banner": {
+      "url": "https://images.pexels.com/photos/11481626/pexels-photo-11481626.jpeg",
+      "description": "Serene beach scene featuring a rustic pier and tranquil waters in Holbox, Mexico."
+    },
+    "categories": {
+      "taxis": "https://images.pexels.com/photos/24863470/pexels-photo-24863470.jpeg",
+      "tours": "https://images.pexels.com/photos/23499239/pexels-photo-23499239.jpeg",
+      "restaurants": "https://images.pexels.com/photos/18574186/pexels-photo-18574186.jpeg",
+      "hotels": "https://images.pexels.com/photos/30169370/pexels-photo-30169370.jpeg",
+      "beauty_spa": "https://images.pexels.com/photos/31234760/pexels-photo-31234760.jpeg",
+      "shops": "https://images.unsplash.com/photo-1607646868593-c50b8bb3143c",
+      "explore": "https://images.pexels.com/photos/31269410/pexels-photo-31269410.jpeg"
+    }
+  },
+  "testing": {
+    "rules": "All interactive elements MUST include data-testid. Examples: data-testid='lang-toggle', data-testid='category-taxis', data-testid='action-whatsapp'."
+  },
+  "instructions_to_main_agent": [
+    "Use Tailwind CSS for styling based on the provided colors and layout.",
+    "Implement the app as a responsive mobile-first web app (centered on desktop like a phone UI).",
+    "Ensure 'Featured' horizontal scroll works with snap points.",
+    "Category screens should map list items. Remember Taxis only have WhatsApp buttons, others have WhatsApp, Instagram, Facebook, and Maps.",
+    "Ensure bilingual state is handled cleanly (ES/EN toggle in header).",
+    "Use React Router or similar for navigation between Home, Category lists, and Explore Nearby zones.",
+    "Admin panel requires simple CRUD UI with image URL input (or upload simulation).",
+    "CRITICAL: Do NOT use default inter font. Add Outfit and Work Sans via Google Fonts.",
+    "CRITICAL: Ensure background is #FAFAFA, not pure white, to allow white cards to pop with soft shadows."
+  ]
+}
