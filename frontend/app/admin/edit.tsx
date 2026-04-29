@@ -13,6 +13,15 @@ import { Business } from "../../src/utils";
 
 const CATEGORIES = ["taxis", "tours", "restaurants", "hotels", "shops", "professional", "beauty"];
 const ZONES = ["holbox", "chiquila", "solferino", "san_angel", "kantunilkin"];
+const DAYS: { key: string; label: string }[] = [
+  { key: "mon", label: "mon" },
+  { key: "tue", label: "tue" },
+  { key: "wed", label: "wed" },
+  { key: "thu", label: "thu" },
+  { key: "fri", label: "fri" },
+  { key: "sat", label: "sat" },
+  { key: "sun", label: "sun" },
+];
 
 type Form = Omit<Business, "id">;
 
@@ -20,6 +29,7 @@ const empty: Form = {
   name: "", description: "", category: "tours", image: "", images: [],
   whatsapp: "", instagram: "", facebook: "", maps: "",
   zone: "holbox", type: "", price: "", featured: false, order: 0,
+  hours: {},
 };
 
 export default function AdminEdit() {
@@ -202,6 +212,24 @@ export default function AdminEdit() {
           <Field label="Facebook URL" value={form.facebook} onChange={(v) => setField("facebook", v)} placeholder="https://facebook.com/..." testID="form-facebook" />
           <Field label="Maps URL" value={form.maps} onChange={(v) => setField("maps", v)} placeholder="https://maps.google.com/?q=..." testID="form-maps" />
 
+          {/* Hours editor */}
+          <Text style={[styles.label, { marginTop: 18 }]}>{t("hours")}</Text>
+          <Text style={styles.hint}>{t("hoursHint")}</Text>
+          {DAYS.map((d) => (
+            <View key={d.key} style={styles.hoursRow}>
+              <Text style={styles.hoursDay}>{t(d.label as any)}</Text>
+              <TextInput
+                style={[styles.input, { flex: 1, marginTop: 0 }]}
+                value={(form.hours && form.hours[d.key]) || ""}
+                onChangeText={(v) => setField("hours", { ...(form.hours || {}), [d.key]: v })}
+                placeholder="09:00-22:00"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="none"
+                testID={`form-hours-${d.key}`}
+              />
+            </View>
+          ))}
+
           {/* Featured + order */}
           <View style={styles.featuredRow}>
             <View style={{ flex: 1 }}>
@@ -283,4 +311,6 @@ const styles = StyleSheet.create({
   galleryImg: { width: 80, height: 80, borderRadius: 14 },
   galleryRemove: { position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 999, backgroundColor: "#D62828", alignItems: "center", justifyContent: "center" },
   galleryAdd: { width: 80, height: 80, borderRadius: 14, borderWidth: 2, borderStyle: "dashed", borderColor: colors.primary, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  hoursRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8 },
+  hoursDay: { width: 44, fontSize: 13, fontWeight: "700", color: colors.text },
 });

@@ -65,6 +65,8 @@ class BusinessIn(BaseModel):
     price: str = ""
     featured: bool = False
     order: int = 0
+    # Weekly hours: keys = mon|tue|wed|thu|fri|sat|sun, value = "HH:MM-HH:MM" or "closed" or "" (unset)
+    hours: dict = Field(default_factory=dict)
 
 class Business(BusinessIn):
     id: str
@@ -498,6 +500,7 @@ async def seed_businesses():
             "price": b.get("price", ""),
             "featured": b.get("featured", False),
             "order": b.get("order", i + 10),
+            "hours": b.get("hours", {}),
             "created_at": datetime.now(timezone.utc),
         }
         docs.append(doc)

@@ -11,6 +11,7 @@ import { Business, openExternal } from "../src/utils";
 import { isOnboarded } from "./onboarding";
 import HeartButton from "../src/HeartButton";
 import { getCache, setCache } from "../src/storage";
+import { useTheme } from "../src/theme";
 
 const REGISTER_WA = "https://wa.me/529987300652?text=Hola%2C%20quiero%20registrar%20mi%20negocio%20en%20la%20app%20Holbox";
 
@@ -31,6 +32,7 @@ const CAT_KEYS = ["taxis", "tours", "restaurants", "hotels", "shops", "professio
 export default function Home() {
   const router = useRouter();
   const { t } = useLang();
+  const { colors: c } = useTheme();
   const [featured, setFeatured] = useState<Business[] | null>(null);
   const [all, setAll] = useState<Business[] | null>(null);
   const [search, setSearch] = useState("");
@@ -90,17 +92,17 @@ export default function Home() {
   }, [all, search, activeCat, activeZone]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.bg }]} edges={["top"]}>
       <Header />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Search bar */}
         <View style={styles.searchRow}>
-          <View style={[styles.searchWrap, shadow.card]}>
-            <Ionicons name="search" size={18} color={colors.muted} />
+          <View style={[styles.searchWrap, shadow.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <Ionicons name="search" size={18} color={c.muted} />
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: c.text }]}
               placeholder={t("searchPlaceholder")}
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={c.muted}
               value={search}
               onChangeText={setSearch}
               returnKeyType="search"
@@ -108,7 +110,7 @@ export default function Home() {
             />
             {search.length > 0 && (
               <TouchableOpacity onPress={() => setSearch("")} testID="home-search-clear" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <Ionicons name="close-circle" size={18} color={colors.muted} />
+                <Ionicons name="close-circle" size={18} color={c.muted} />
               </TouchableOpacity>
             )}
           </View>
@@ -116,15 +118,15 @@ export default function Home() {
 
         {/* Filter chips */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          <FilterChip label={t("allCategories")} active={activeCat === "all"} onPress={() => setActiveCat("all")} testID="filter-cat-all" />
-          {CAT_KEYS.map((c) => (
-            <FilterChip key={c} label={t(c as any)} active={activeCat === c} onPress={() => setActiveCat(c)} testID={`filter-cat-${c}`} />
+          <FilterChip label={t("allCategories")} active={activeCat === "all"} onPress={() => setActiveCat("all")} testID="filter-cat-all" c={c} />
+          {CAT_KEYS.map((cat) => (
+            <FilterChip key={cat} label={t(cat as any)} active={activeCat === cat} onPress={() => setActiveCat(cat)} testID={`filter-cat-${cat}`} c={c} />
           ))}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          <FilterChip label={`📍 ${t("allZones")}`} active={activeZone === "all"} onPress={() => setActiveZone("all")} testID="filter-zone-all" />
+          <FilterChip label={`📍 ${t("allZones")}`} active={activeZone === "all"} onPress={() => setActiveZone("all")} testID="filter-zone-all" c={c} />
           {ZONE_KEYS.map((z) => (
-            <FilterChip key={z} label={t(z as any)} active={activeZone === z} onPress={() => setActiveZone(z)} testID={`filter-zone-${z}`} />
+            <FilterChip key={z} label={t(z as any)} active={activeZone === z} onPress={() => setActiveZone(z)} testID={`filter-zone-${z}`} c={c} />
           ))}
         </ScrollView>
 
@@ -137,14 +139,14 @@ export default function Home() {
 
         {searchActive ? (
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { paddingHorizontal: 16, marginBottom: 12 }]}>
+            <Text style={[styles.sectionTitle, { color: c.text, paddingHorizontal: 16, marginBottom: 12 }]}>
               {filtered.length} {filtered.length === 1 ? "resultado" : "resultados"}
             </Text>
             <View style={{ paddingHorizontal: 16, gap: 12 }}>
               {filtered.length === 0 ? (
-                <Text style={styles.empty}>{t("noItems")}</Text>
+                <Text style={[styles.empty, { color: c.muted }]}>{t("noItems")}</Text>
               ) : (
-                filtered.map((b) => <ResultCard key={b.id} biz={b} onPress={() => router.push(`/business/${b.id}`)} catLabel={t(b.category as any) || b.category} zoneLabel={t(b.zone as any) || b.zone} />)
+                filtered.map((b) => <ResultCard key={b.id} biz={b} onPress={() => router.push(`/business/${b.id}`)} catLabel={t(b.category as any) || b.category} zoneLabel={t(b.zone as any) || b.zone} c={c} />)
               )}
             </View>
           </View>
@@ -258,9 +260,9 @@ export default function Home() {
             </TouchableOpacity>
 
             {/* Footer */}
-            <View style={styles.footer} testID="app-footer">
-              <Text style={styles.footerText}>{t("poweredBy")}</Text>
-              <Text style={styles.footerName}>{t("poweredByName")}</Text>
+            <View style={[styles.footer, { borderTopColor: c.border }]} testID="app-footer">
+              <Text style={[styles.footerText, { color: c.muted }]}>{t("poweredBy")}</Text>
+              <Text style={[styles.footerName, { color: c.text }]}>{t("poweredByName")}</Text>
             </View>
           </>
         )}
@@ -271,23 +273,31 @@ export default function Home() {
   );
 }
 
-function FilterChip({ label, active, onPress, testID }: { label: string; active: boolean; onPress: () => void; testID?: string }) {
+function FilterChip({ label, active, onPress, testID, c }: { label: string; active: boolean; onPress: () => void; testID?: string; c: any }) {
   return (
-    <TouchableOpacity onPress={onPress} style={[styles.filterChip, active && styles.filterChipActive]} testID={testID}>
-      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]} numberOfLines={1}>{label}</Text>
+    <TouchableOpacity
+      onPress={onPress}
+      style={[
+        styles.filterChip,
+        { backgroundColor: c.surface, borderColor: c.border },
+        active && { backgroundColor: c.primary, borderColor: c.primary },
+      ]}
+      testID={testID}
+    >
+      <Text style={[styles.filterChipText, { color: c.text }, active && styles.filterChipTextActive]} numberOfLines={1}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
-function ResultCard({ biz, onPress, catLabel, zoneLabel }: { biz: Business; onPress: () => void; catLabel: string; zoneLabel: string }) {
+function ResultCard({ biz, onPress, catLabel, zoneLabel, c }: { biz: Business; onPress: () => void; catLabel: string; zoneLabel: string; c: any }) {
   return (
-    <TouchableOpacity style={[styles.resultCard, shadow.card]} onPress={onPress} testID={`result-${biz.id}`} activeOpacity={0.88}>
-      {biz.image ? <Image source={{ uri: biz.image }} style={styles.resultImg} /> : <View style={[styles.resultImg, { backgroundColor: colors.sand }]} />}
+    <TouchableOpacity style={[styles.resultCard, shadow.card, { backgroundColor: c.surface }]} onPress={onPress} testID={`result-${biz.id}`} activeOpacity={0.88}>
+      {biz.image ? <Image source={{ uri: biz.image }} style={styles.resultImg} /> : <View style={[styles.resultImg, { backgroundColor: c.sand }]} />}
       <View style={{ flex: 1 }}>
-        <Text style={styles.resultName} numberOfLines={1}>{biz.name}</Text>
-        <Text style={styles.resultCat} numberOfLines={1}>{catLabel}{biz.type ? ` · ${biz.type}` : ""}</Text>
-        <Text style={styles.resultZone} numberOfLines={1}>
-          <Ionicons name="location-outline" size={11} color={colors.primary} /> {zoneLabel}
+        <Text style={[styles.resultName, { color: c.text }]} numberOfLines={1}>{biz.name}</Text>
+        <Text style={[styles.resultCat, { color: c.primary }]} numberOfLines={1}>{catLabel}{biz.type ? ` · ${biz.type}` : ""}</Text>
+        <Text style={[styles.resultZone, { color: c.muted }]} numberOfLines={1}>
+          <Ionicons name="location-outline" size={11} color={c.primary} /> {zoneLabel}
         </Text>
       </View>
       <HeartButton bizId={biz.id} initialCount={biz.loves || 0} size={20} />

@@ -107,6 +107,25 @@ user_problem_statement: |
   Detail pages with multi-image gallery, business registration WhatsApp banner (+52 998 730 0652), Onboarding screen, "Creadores Digitales" footer. Custom logo as splash + app icon. Admin CRUD with auth.
 
 backend:
+  - task: "Hours field on Business model"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: |
+            Verified end-to-end via /app/backend_test.py against https://holbox-local.preview.emergentagent.com/api.
+              • POST /api/businesses (admin) with body containing hours={"mon":"09:00-22:00","tue":"closed","wed":"10:00-18:00"} → 200 OK, response.hours preserved exactly as posted (deep equality match).
+              • GET /api/businesses/{id} → response.hours equals what was POSTed (full dict, all 3 keys/values match).
+              • PUT /api/businesses/{id} updating hours to {"mon":"08:00-20:00"} → 200 OK, response.hours updated correctly (old keys dropped, only mon present).
+              • Subsequent GET confirms updated hours are persisted.
+              • DELETE temp business → 200; resource cleanup successful.
+            BusinessIn model exposes `hours: dict = Field(default_factory=dict)` so any week-day → time-string mapping is round-tripped via Mongo doc and returned by all Business endpoints.
+
   - task: "Multi-image support on Business endpoints (images: string[])"
     implemented: true
     working: true
@@ -118,6 +137,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "All multi-image CRUD endpoints verified end-to-end."
+        - working: true
+          agent: "testing"
+          comment: "Re-confirmed in regression run alongside hours field test: POST/PUT with images[] (3 then 1 base64 strings) returned exact arrays; DELETE → 200; GET deleted → 404."
 
   - task: "Public love endpoint POST /api/businesses/{id}/love"
     implemented: true
@@ -280,9 +302,13 @@ agent_communication:
         Please retest backend POST/PUT /api/businesses with `images` array (base64) and confirm GET endpoints return them. Use admin creds in /app/memory/test_credentials.md.
     - agent: "testing"
       message: |
-        Engagement endpoints round complete – all 23 backend checks PASS in /app/backend_test.py against https://holbox-local.preview.emergentagent.com/api.
-          • POST /api/businesses/{id}/love (public): increments correctly (1→2→3), persists, 404 on bad id.
-          • POST /api/businesses/{id}/click (public): all 4 actions work; invalid action → 400 with valid actions listed; missing action → 422; counters persist in clicks dict.
-          • GET /api/businesses/{id}/stats (admin): 401 without auth, 200 with admin returning {id,name,loves,clicks}.
-          • Regression: /auth/login admin & wrong-password, /businesses, /businesses/featured, ?category=taxis, POST/PUT/DELETE with images[] all return 200 and behave correctly.
-        Cleanup of the temp business succeeded (DELETE → 200, GET → 404). No critical or minor issues observed. Marked the three engagement tasks as working: true, needs_retesting: false.
+        Hours field regression complete – 28/28 backend checks PASS in /app/backend_test.py against https://holbox-local.preview.emergentagent.com/api.
+          • NEW: Hours field on Business model
+              - POST /api/businesses with hours={"mon":"09:00-22:00","tue":"closed","wed":"10:00-18:00"} → 200, response.hours preserved exactly.
+              - GET /api/businesses/{id} → hours dict matches POST body.
+              - PUT updating hours to {"mon":"08:00-20:00"} → 200, response.hours updated; subsequent GET confirms persistence.
+              - DELETE temp business → 200; GET → 404.
+          • Regression /love (3 sequential 200s, 1→2→3, 404 on bad id), /click (4 actions 200, invalid 400, missing 422), /stats (401 no-auth, 200 admin) – all PASS.
+          • Featured + zone/category filters still work (featured=4 items, category=taxis=5 items, GET /businesses=30 items).
+          • Multi-image POST/PUT/DELETE round-trip still preserves images[] arrays.
+        No critical or minor issues observed. test_result.md updated with new task "Hours field on Business model" set working: true.

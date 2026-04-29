@@ -40,4 +40,5 @@ export type Business = {
   order: number;
   loves?: number;
   clicks?: { whatsapp?: number; instagram?: number; facebook?: number; maps?: number };
+  hours?: { [day: string]: string };
 };

@@ -9,6 +9,7 @@ import { colors, radius, shadow } from "../../src/theme";
 import api from "../../src/api";
 import { Business, openExternal } from "../../src/utils";
 import HeartButton from "../../src/HeartButton";
+import { isOpenNow, formatHours, DAY_KEYS } from "../../src/hours";
 
 const { width } = Dimensions.get("window");
 
@@ -82,9 +83,41 @@ export default function BusinessDetail() {
               <HeartButton bizId={b.id} initialCount={b.loves || 0} size={26} testID="detail-heart" />
               <Text style={styles.heartLabel}>{t("loved")}</Text>
             </View>
+            {b.hours && Object.keys(b.hours).length > 0 ? (
+              (() => {
+                const status = isOpenNow(b.hours);
+                return (
+                  <View style={[styles.openBadge, { backgroundColor: status.open ? colors.open : colors.closed }]} testID="detail-open-badge">
+                    <Ionicons name={status.open ? "checkmark-circle" : "time"} size={14} color="#fff" />
+                    <Text style={styles.openText}>{status.open ? t("openNow") : t("closedNow")}</Text>
+                    {status.open && status.closesAt ? <Text style={styles.openSub}>· {t("closesAt")} {status.closesAt}</Text> : null}
+                    {!status.open && status.opensAt ? <Text style={styles.openSub}>· {t("opensAt")} {status.opensAt}</Text> : null}
+                  </View>
+                );
+              })()
+            ) : null}
           </View>
 
           {b.description ? <Text style={styles.desc}>{b.description}</Text> : null}
+
+          {b.hours && Object.keys(b.hours).length > 0 ? (
+            <>
+              <Text style={styles.section}>{t("hours")}</Text>
+              <View style={styles.hoursTable}>
+                {DAY_KEYS.map((d) => {
+                  const v = b.hours?.[d];
+                  return (
+                    <View key={d} style={styles.hoursTableRow}>
+                      <Text style={styles.hoursTableDay}>{t(d as any)}</Text>
+                      <Text style={[styles.hoursTableVal, (v || "").toLowerCase() === "closed" && { color: colors.closed }]}>
+                        {formatHours(v, t("closedNow"), "—")}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
 
           <Text style={styles.section}>{t("contact")}</Text>
           <View style={styles.actions}>
@@ -145,7 +178,14 @@ const styles = StyleSheet.create({
   iconBtn: { width: 48, height: 48, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   mapsBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999, backgroundColor: colors.sand },
   mapsText: { fontSize: 14, fontWeight: "700", color: colors.text },
-  engageRow: { flexDirection: "row", alignItems: "center", marginTop: 12 },
+  engageRow: { flexDirection: "row", alignItems: "center", marginTop: 12, flexWrap: "wrap", gap: 8 },
   heartWrap: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.sand, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   heartLabel: { fontSize: 13, color: colors.text, fontWeight: "600" },
+  openBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  openText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  openSub: { color: "#fff", fontSize: 11, opacity: 0.95 },
+  hoursTable: { marginTop: 6, backgroundColor: colors.surface, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: colors.border },
+  hoursTableRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6 },
+  hoursTableDay: { fontSize: 13, fontWeight: "700", color: colors.text },
+  hoursTableVal: { fontSize: 13, color: colors.muted },
 });

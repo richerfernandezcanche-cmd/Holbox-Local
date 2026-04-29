@@ -239,6 +239,77 @@ def main():
     except Exception as e:
         record("GET /stats with admin", False, f"exception={e}")
 
+    # ------------------- 6b) Hours field (POST/GET/PUT/DELETE) -------------------
+    hours_biz_id = None
+    initial_hours = {"mon": "09:00-22:00", "tue": "closed", "wed": "10:00-18:00"}
+    hours_payload = {
+        "name": "Holbox Hours Test Restaurant",
+        "description": "Negocio creado para validar el campo hours.",
+        "category": "restaurants",
+        "image": "data:image/jpeg;base64,HOURSMAIN==",
+        "images": [],
+        "whatsapp": "https://wa.me/529998765499",
+        "instagram": "",
+        "facebook": "",
+        "maps": "",
+        "zone": "holbox",
+        "type": "Italiana",
+        "price": "$$",
+        "featured": False,
+        "order": 100,
+        "hours": initial_hours,
+    }
+    try:
+        r = requests.post(f"{BASE_URL}/businesses", headers=auth_headers, json=hours_payload, timeout=20)
+        body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        hours_biz_id = body.get("id")
+        hours_match = body.get("hours") == initial_hours
+        ok = r.status_code in (200, 201) and bool(hours_biz_id) and hours_match
+        record("POST /businesses with hours dict", ok,
+               f"status={r.status_code} id={hours_biz_id} hours_match={hours_match} returned_hours={body.get('hours')}")
+    except Exception as e:
+        record("POST /businesses with hours dict", False, f"exception={e}")
+
+    if hours_biz_id:
+        try:
+            r = requests.get(f"{BASE_URL}/businesses/{hours_biz_id}", timeout=20)
+            body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            ok = r.status_code == 200 and body.get("hours") == initial_hours
+            record("GET /businesses/{id} hours preserved", ok,
+                   f"status={r.status_code} hours={body.get('hours')}")
+        except Exception as e:
+            record("GET /businesses/{id} hours preserved", False, f"exception={e}")
+
+        updated_hours = {"mon": "08:00-20:00"}
+        try:
+            upd = dict(hours_payload)
+            upd["hours"] = updated_hours
+            r = requests.put(f"{BASE_URL}/businesses/{hours_biz_id}", headers=auth_headers, json=upd, timeout=20)
+            body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            ok = r.status_code == 200 and body.get("hours") == updated_hours
+            record("PUT /businesses/{id} update hours dict", ok,
+                   f"status={r.status_code} hours={body.get('hours')}")
+        except Exception as e:
+            record("PUT /businesses/{id} update hours dict", False, f"exception={e}")
+
+        # Verify GET reflects the PUT
+        try:
+            r = requests.get(f"{BASE_URL}/businesses/{hours_biz_id}", timeout=20)
+            body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            ok = r.status_code == 200 and body.get("hours") == updated_hours
+            record("GET /businesses/{id} hours updated after PUT", ok,
+                   f"status={r.status_code} hours={body.get('hours')}")
+        except Exception as e:
+            record("GET /businesses/{id} hours updated after PUT", False, f"exception={e}")
+
+        # Cleanup hours temp biz
+        try:
+            r = requests.delete(f"{BASE_URL}/businesses/{hours_biz_id}", headers=auth_headers, timeout=20)
+            ok = r.status_code in (200, 204)
+            record("DELETE /businesses/{id} hours-temp cleanup", ok, f"status={r.status_code}")
+        except Exception as e:
+            record("DELETE /businesses/{id} hours-temp cleanup", False, f"exception={e}")
+
     # ------------------- 7) Cleanup: DELETE temp business -------------------
     try:
         r = requests.delete(f"{BASE_URL}/businesses/{created_id}", headers=auth_headers, timeout=20)

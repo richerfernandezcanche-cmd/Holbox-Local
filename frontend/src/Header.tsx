@@ -3,14 +3,15 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useLang } from "../src/i18n";
-import { colors } from "../src/theme";
+import { colors, useTheme } from "../src/theme";
 
 export default function Header({ showBack = false, title }: { showBack?: boolean; title?: string }) {
   const router = useRouter();
   const { lang, setLang, t } = useLang();
+  const { resolved, toggle } = useTheme();
 
   return (
-    <View style={styles.wrap} testID="app-header">
+    <View style={[styles.wrap, { backgroundColor: colors.surface, borderBottomColor: colors.border }]} testID="app-header">
       <View style={styles.left}>
         {showBack ? (
           <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn} testID="header-back">
@@ -18,16 +19,23 @@ export default function Header({ showBack = false, title }: { showBack?: boolean
           </TouchableOpacity>
         ) : (
           <TouchableOpacity onPress={() => router.push("/")} testID="header-logo">
-            <View style={styles.logoBadge}>
+            <View style={[styles.logoBadge, { borderColor: colors.primary }]}>
               <Image source={require("../assets/logo_holbox.png")} style={styles.logoImg} resizeMode="cover" />
             </View>
           </TouchableOpacity>
         )}
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
           {title || t("appName")}
         </Text>
       </View>
       <View style={styles.right}>
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={toggle}
+          testID="theme-toggle"
+        >
+          <Ionicons name={resolved === "dark" ? "sunny" : "moon"} size={20} color={colors.text} />
+        </TouchableOpacity>
         <TouchableOpacity
           style={styles.iconBtn}
           onPress={() => router.push("/favorites")}
@@ -36,12 +44,12 @@ export default function Header({ showBack = false, title }: { showBack?: boolean
           <Ionicons name="heart-outline" size={22} color={colors.text} />
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.langBtn}
+          style={[styles.langBtn, { backgroundColor: colors.sand }]}
           onPress={() => setLang(lang === "es" ? "en" : "es")}
           testID="lang-toggle"
         >
           <Ionicons name="globe-outline" size={16} color={colors.text} />
-          <Text style={styles.langText}>{lang.toUpperCase()}</Text>
+          <Text style={[styles.langText, { color: colors.text }]}>{lang.toUpperCase()}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => router.push("/admin")} style={styles.iconBtn} testID="header-admin">
           <Ionicons name="person-circle-outline" size={24} color={colors.text} />
