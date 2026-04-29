@@ -14,9 +14,14 @@ export default function Header({ showBack = false, title }: { showBack?: boolean
     <View style={[styles.wrap, { backgroundColor: colors.surface, borderBottomColor: colors.border }]} testID="app-header">
       <View style={styles.left}>
         {showBack ? (
-          <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn} testID="header-back">
-            <Ionicons name="chevron-back" size={22} color={colors.text} />
-          </TouchableOpacity>
+          <>
+            <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn} testID="header-back">
+              <Ionicons name="chevron-back" size={22} color={colors.text} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => router.replace("/")} style={styles.iconBtn} testID="header-home">
+              <Ionicons name="home" size={20} color={colors.primary} />
+            </TouchableOpacity>
+          </>
         ) : (
           <TouchableOpacity onPress={() => router.push("/")} testID="header-logo">
             <View style={[styles.logoBadge, { borderColor: colors.primary }]}>
