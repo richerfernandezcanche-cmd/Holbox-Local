@@ -106,6 +106,9 @@ const dict = {
     darkMode: "Modo oscuro",
     lightMode: "Modo claro",
     autoMode: "Auto",
+    share: "Compartir",
+    linkCopied: "¡Enlace copiado al portapapeles!",
+    copyLink: "Copia el enlace:",
   },
   en: {
     appName: "Holbox",
@@ -208,6 +211,9 @@ const dict = {
     darkMode: "Dark mode",
     lightMode: "Light mode",
     autoMode: "Auto",
+    share: "Share",
+    linkCopied: "Link copied to clipboard!",
+    copyLink: "Copy the link:",
   },
 };
 

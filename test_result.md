@@ -271,6 +271,30 @@ frontend:
           agent: "main"
           comment: "3-step onboarding shown to first-time visitors. ES/EN toggle and Saltar button verified via screenshot."
 
+  - task: "Web SEO/OpenGraph + PWA manifest"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/+html.tsx, /app/frontend/public/manifest.webmanifest"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Public web version: title, description, OpenGraph, Twitter cards, Apple touch-icon, theme-color, PWA manifest, locale es_MX. Verified meta tags exposed in DOM (og:image, og:description correct)."
+
+  - task: "Share business via native Share + web fallback"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/business/[id].tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Share button on detail page; uses navigator.share on web (with clipboard + prompt fallback) and React Native Share on mobile. Shares public URL /business/{id}. Verified visually."
+
   - task: "Business detail page with image gallery + actions"
     implemented: true
     working: true

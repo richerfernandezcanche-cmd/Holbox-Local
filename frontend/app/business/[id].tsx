@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, Dimensions } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, Dimensions, Share, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
@@ -10,6 +10,30 @@ import api from "../../src/api";
 import { Business, openExternal } from "../../src/utils";
 import HeartButton from "../../src/HeartButton";
 import { isOpenNow, formatHours, DAY_KEYS } from "../../src/hours";
+
+const PUBLIC_BASE_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "https://holbox-local.preview.emergentagent.com").replace(/\/api\/?$/, "");
+
+async function shareBusiness(b: Business, t: (k: any) => string) {
+  const url = `${PUBLIC_BASE_URL}/business/${b.id}`;
+  const message = `${b.name} en Holbox\n${b.description ? b.description + "\n" : ""}${url}`;
+  try {
+    if (Platform.OS === "web") {
+      const navAny: any = typeof navigator !== "undefined" ? navigator : null;
+      if (navAny?.share) {
+        await navAny.share({ title: b.name, text: message, url });
+      } else if (navAny?.clipboard?.writeText) {
+        await navAny.clipboard.writeText(url);
+        if (typeof window !== "undefined") window.alert(t("linkCopied"));
+      } else {
+        if (typeof window !== "undefined") window.prompt(t("copyLink"), url);
+      }
+    } else {
+      await Share.share({ title: b.name, message, url });
+    }
+  } catch (e) {
+    console.warn("share failed", e);
+  }
+}
 
 const { width } = Dimensions.get("window");
 
@@ -83,6 +107,10 @@ export default function BusinessDetail() {
               <HeartButton bizId={b.id} initialCount={b.loves || 0} size={26} testID="detail-heart" />
               <Text style={styles.heartLabel}>{t("loved")}</Text>
             </View>
+            <TouchableOpacity style={styles.shareBtn} onPress={() => shareBusiness(b, t)} testID="detail-share" activeOpacity={0.85}>
+              <Ionicons name="share-social" size={16} color={colors.text} />
+              <Text style={styles.shareText}>{t("share")}</Text>
+            </TouchableOpacity>
             {b.hours && Object.keys(b.hours).length > 0 ? (
               (() => {
                 const status = isOpenNow(b.hours);
@@ -188,4 +216,6 @@ const styles = StyleSheet.create({
   hoursTableRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6 },
   hoursTableDay: { fontSize: 13, fontWeight: "700", color: colors.text },
   hoursTableVal: { fontSize: 13, color: colors.muted },
+  shareBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.sand, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  shareText: { fontSize: 13, color: colors.text, fontWeight: "700" },
 });
