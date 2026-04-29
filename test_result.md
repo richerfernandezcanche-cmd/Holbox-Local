@@ -101,3 +101,117 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: |
+  Mobile app for Holbox Island tourism. Bilingual (ES/EN). Categories (Taxis, Tours, Restaurants, Hotels, Shops, Pro Services, Beauty, Explore Nearby).
+  Detail pages with multi-image gallery, business registration WhatsApp banner (+52 998 730 0652), Onboarding screen, "Creadores Digitales" footer. Custom logo as splash + app icon. Admin CRUD with auth.
+
+backend:
+  - task: "Multi-image support on Business endpoints (images: string[])"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Backend already supports `images` field on Business model. Need quick re-test that POST/PUT accept array of base64 strings and that GET returns them. Also confirm /featured and /businesses/{id} return images."
+        - working: true
+          agent: "testing"
+          comment: |
+            Ran /app/backend_test.py against EXPO_PUBLIC_BACKEND_URL=https://holbox-local.preview.emergentagent.com/api. 12/13 checks PASS.
+            PASSED:
+              • POST /auth/login admin (200, returns access_token + user)
+              • POST /auth/login wrong password → 401
+              • GET /businesses/featured (200, list of 5, items contain `image`)
+              • GET /businesses (200, 30 items)
+              • GET /businesses?category=taxis (200, 5 items, all category=taxis)
+              • GET /businesses?zone=holbox (200, 27 items)
+              • POST /businesses (admin) with images=[3 base64 strings] → 200, id returned, images array preserved exactly
+              • PUT /businesses/{id} updating only images=[2 base64 strings] → 200, returned images match
+              • GET /businesses/{id} after PUT → images array persisted exactly
+              • DELETE /businesses/{id} (admin) → 200 {ok:true}; subsequent GET → 404
+              • POST /businesses without auth → 401 (negative case)
+            MINOR: GET /businesses/{existing_seeded_id} response did not include the `images` key for pre-seeded businesses (the seeded docs have no `images` field stored). The task description marks `images` as optional, so the API contract still holds. Newly created businesses correctly return `images: []` and any provided array. Frontend should treat missing `images` as empty array (already does). No functional impact on multi-image feature.
+
+frontend:
+  - task: "Custom logo applied to app icon, splash, header and home banner"
+    implemented: true
+    working: true
+    file: "/app/frontend/app.json, /app/frontend/src/Header.tsx, /app/frontend/app/index.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Logo applied. app.json was malformed JSON (broken splash plugin) — fixed. Logo now visible in header logo badge and as floating round badge over home banner. Verified via screenshot."
+
+  - task: "Admin Edit screen multi-image gallery UI"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/admin/edit.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Added pickMoreImages (allowsMultipleSelection, max 8), gallery preview with remove buttons, and add(+) button. Verified via screenshot, gallery section visible right below main image picker."
+
+  - task: "WhatsApp registration CTA + Creadores Digitales footer in Home"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/index.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Banner ¿Tienes un negocio? + WhatsApp button to wa.me/529987300652 verified. Footer with Creadores Digitales attribution shown."
+
+  - task: "Onboarding screen with language toggle"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/onboarding.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "3-step onboarding shown to first-time visitors. ES/EN toggle and Saltar button verified via screenshot."
+
+  - task: "Business detail page with image gallery + actions"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/business/[id].tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Detail page renders main image + extra images carousel with paging dots, contact actions and conditional non-taxi extras. Verified via screenshot."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.1"
+  test_sequence: 2
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Multi-image support on Business endpoints (images: string[])"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: |
+        Frontend V2 features verified visually after fixing broken app.json and restarting Expo.
+        Please retest backend POST/PUT /api/businesses with `images` array (base64) and confirm GET endpoints return them. Use admin creds in /app/memory/test_credentials.md.

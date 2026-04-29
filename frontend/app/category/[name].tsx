@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, RefreshControl } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import Header from "../../src/Header";
 import { useLang } from "../../src/i18n";
 import { colors, radius, shadow } from "../../src/theme";
@@ -10,6 +10,7 @@ import api from "../../src/api";
 import { Business, openExternal } from "../../src/utils";
 
 export default function CategoryScreen() {
+  const router = useRouter();
   const { name } = useLocalSearchParams<{ name: string }>();
   const { t } = useLang();
   const [items, setItems] = useState<Business[] | null>(null);
@@ -50,7 +51,7 @@ export default function CategoryScreen() {
           <Text style={styles.empty}>{t("noItems")}</Text>
         ) : (
           items.map((b) => (
-            <View key={b.id} style={[styles.card, shadow.card, b.featured ? styles.featuredCard : null]} testID={`biz-${b.id}`}>
+            <TouchableOpacity key={b.id} onPress={() => router.push(`/business/${b.id}`)} activeOpacity={0.9} style={[styles.card, shadow.card, b.featured ? styles.featuredCard : null]} testID={`biz-${b.id}`}>
               {b.featured ? (
                 <View style={styles.featuredTag}>
                   <Ionicons name="star" size={12} color="#fff" />
@@ -69,7 +70,7 @@ export default function CategoryScreen() {
                   {b.whatsapp ? (
                     <TouchableOpacity
                       style={[styles.waBtn]}
-                      onPress={() => openExternal(b.whatsapp)}
+                      onPress={(e) => { e.stopPropagation?.(); openExternal(b.whatsapp); }}
                       testID={`action-whatsapp-${b.id}`}
                     >
                       <Ionicons name="logo-whatsapp" size={18} color="#fff" />
@@ -98,7 +99,7 @@ export default function CategoryScreen() {
                   )}
                 </View>
               </View>
-            </View>
+            </TouchableOpacity>
           ))
         )}
         <View style={{ height: 30 }} />

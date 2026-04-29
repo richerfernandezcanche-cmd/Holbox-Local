@@ -19,7 +19,7 @@ export default function Header({ showBack = false, title }: { showBack?: boolean
         ) : (
           <TouchableOpacity onPress={() => router.push("/")} testID="header-logo">
             <View style={styles.logoBadge}>
-              <Image source={{ uri: "https://images.pexels.com/photos/11481626/pexels-photo-11481626.jpeg" }} style={styles.logoImg} />
+              <Image source={require("../assets/logo_holbox.png")} style={styles.logoImg} resizeMode="cover" />
             </View>
           </TouchableOpacity>
         )}

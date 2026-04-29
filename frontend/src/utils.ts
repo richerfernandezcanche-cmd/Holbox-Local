@@ -23,6 +23,7 @@ export type Business = {
   description: string;
   category: string;
   image: string;
+  images: string[];
   whatsapp: string;
   instagram: string;
   facebook: string;

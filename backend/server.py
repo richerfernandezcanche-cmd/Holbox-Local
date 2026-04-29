@@ -54,7 +54,8 @@ class BusinessIn(BaseModel):
     name: str
     description: str = ""
     category: str
-    image: str = ""  # base64 data URI or remote URL
+    image: str = ""  # main image (base64 data URI or URL)
+    images: List[str] = Field(default_factory=list)  # gallery images
     whatsapp: str = ""
     instagram: str = ""
     facebook: str = ""
@@ -438,6 +439,7 @@ async def seed_businesses():
             "description": b.get("description", ""),
             "category": b.get("category", ""),
             "image": b.get("image", ""),
+            "images": b.get("images", []),
             "whatsapp": b.get("whatsapp", ""),
             "instagram": b.get("instagram", ""),
             "facebook": b.get("facebook", ""),

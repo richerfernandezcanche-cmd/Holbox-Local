@@ -17,7 +17,7 @@ const ZONES = ["holbox", "chiquila", "solferino", "san_angel", "kantunilkin"];
 type Form = Omit<Business, "id">;
 
 const empty: Form = {
-  name: "", description: "", category: "tours", image: "",
+  name: "", description: "", category: "tours", image: "", images: [],
   whatsapp: "", instagram: "", facebook: "", maps: "",
   zone: "holbox", type: "", price: "", featured: false, order: 0,
 };
@@ -65,6 +65,33 @@ export default function AdminEdit() {
     }
   };
 
+  const pickMoreImages = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert("Permission needed", "Necesitamos acceso a tu galería");
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.6,
+      base64: true,
+      allowsMultipleSelection: true,
+      selectionLimit: 6,
+    });
+    if (!res.canceled && res.assets?.length) {
+      const uris = res.assets.map((a) =>
+        a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri,
+      );
+      setField("images", [...(form.images || []), ...uris].slice(0, 8));
+    }
+  };
+
+  const removeGalleryImage = (i: number) => {
+    const next = [...(form.images || [])];
+    next.splice(i, 1);
+    setField("images", next);
+  };
+
   const onSave = async () => {
     if (!form.name.trim()) {
       Alert.alert("Error", "Name is required");
@@ -110,6 +137,29 @@ export default function AdminEdit() {
               <Ionicons name="camera" size={16} color="#fff" />
             </View>
           </TouchableOpacity>
+
+          {/* Multi-image gallery */}
+          <Text style={styles.label}>{t("gallery")}</Text>
+          <Text style={styles.hint}>{t("addPhotos")} (máx. 8)</Text>
+          <View style={styles.galleryRow}>
+            {(form.images || []).map((src, i) => (
+              <View key={i} style={styles.galleryItem}>
+                <Image source={{ uri: src }} style={styles.galleryImg} />
+                <TouchableOpacity
+                  style={styles.galleryRemove}
+                  onPress={() => removeGalleryImage(i)}
+                  testID={`gallery-remove-${i}`}
+                >
+                  <Ionicons name="close" size={14} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            ))}
+            {(form.images || []).length < 8 && (
+              <TouchableOpacity style={styles.galleryAdd} onPress={pickMoreImages} testID="gallery-add">
+                <Ionicons name="add" size={28} color={colors.primary} />
+              </TouchableOpacity>
+            )}
+          </View>
 
           <Field label={t("name")} value={form.name} onChange={(v) => setField("name", v)} testID="form-name" />
           <Field label={t("description")} value={form.description} onChange={(v) => setField("description", v)} multiline testID="form-description" />
@@ -228,4 +278,9 @@ const styles = StyleSheet.create({
   featuredRow: { flexDirection: "row", alignItems: "center", marginTop: 16, padding: 14, backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border },
   saveBtn: { backgroundColor: colors.primary, borderRadius: 999, paddingVertical: 14, alignItems: "center", marginTop: 24 },
   saveText: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  galleryRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6 },
+  galleryItem: { position: "relative" },
+  galleryImg: { width: 80, height: 80, borderRadius: 14 },
+  galleryRemove: { position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 999, backgroundColor: "#D62828", alignItems: "center", justifyContent: "center" },
+  galleryAdd: { width: 80, height: 80, borderRadius: 14, borderWidth: 2, borderStyle: "dashed", borderColor: colors.primary, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
 });

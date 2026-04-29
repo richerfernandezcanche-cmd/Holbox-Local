@@ -7,7 +7,10 @@ import Header from "../src/Header";
 import { useLang } from "../src/i18n";
 import { colors, radius, shadow } from "../src/theme";
 import api from "../src/api";
-import { Business } from "../src/utils";
+import { Business, openExternal } from "../src/utils";
+import { isOnboarded } from "./onboarding";
+
+const REGISTER_WA = "https://wa.me/529987300652?text=Hola%2C%20quiero%20registrar%20mi%20negocio%20en%20la%20app%20Holbox";
 
 const CATEGORY_DEFS: { key: string; icon: any; img: string }[] = [
   { key: "taxis", icon: "car-outline", img: "https://images.pexels.com/photos/24863470/pexels-photo-24863470.jpeg" },
@@ -26,8 +29,11 @@ export default function Home() {
   const [featured, setFeatured] = useState<Business[] | null>(null);
 
   useEffect(() => {
+    isOnboarded().then((done) => {
+      if (!done) router.replace("/onboarding");
+    });
     api.get<Business[]>("/businesses/featured").then((r) => setFeatured(r.data)).catch(() => setFeatured([]));
-  }, []);
+  }, [router]);
 
   const goCategory = (key: string) => {
     if (key === "explore") router.push("/explore");
@@ -46,6 +52,9 @@ export default function Home() {
             imageStyle={{ borderRadius: radius.card }}
           >
             <View style={styles.bannerOverlay}>
+              <View style={styles.bannerLogoWrap}>
+                <Image source={require("../assets/logo_holbox.png")} style={styles.bannerLogo} resizeMode="contain" />
+              </View>
               <Text style={styles.bannerSmall}>{t("welcome")}</Text>
               <Text style={styles.bannerTitle}>Holbox</Text>
               <Text style={styles.bannerTag}>{t("tagline")}</Text>
@@ -72,7 +81,7 @@ export default function Home() {
                 <TouchableOpacity
                   key={b.id}
                   style={[styles.featuredCard, shadow.featured]}
-                  onPress={() => router.push(`/category/${b.category}`)}
+                  onPress={() => router.push(`/business/${b.id}`)}
                   testID={`featured-${b.id}`}
                 >
                   <ImageBackground source={{ uri: b.image }} style={styles.featuredImg} imageStyle={{ borderRadius: radius.card }}>
@@ -117,6 +126,34 @@ export default function Home() {
           </View>
         </View>
 
+        <View style={{ height: 24 }} />
+
+        {/* Register your business */}
+        <TouchableOpacity
+          style={[styles.registerCard, shadow.featured]}
+          onPress={() => openExternal(REGISTER_WA)}
+          activeOpacity={0.9}
+          testID="register-business-cta"
+        >
+          <View style={styles.registerIcon}>
+            <Ionicons name="storefront" size={28} color="#fff" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.registerTitle}>{t("registerBusiness")}</Text>
+            <Text style={styles.registerSub}>{t("registerSub")}</Text>
+            <View style={styles.registerBtn}>
+              <Ionicons name="logo-whatsapp" size={14} color="#fff" />
+              <Text style={styles.registerBtnText}>{t("registerCta")}</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        {/* Footer */}
+        <View style={styles.footer} testID="app-footer">
+          <Text style={styles.footerText}>{t("poweredBy")}</Text>
+          <Text style={styles.footerName}>{t("poweredByName")}</Text>
+        </View>
+
         <View style={{ height: 30 }} />
       </ScrollView>
     </SafeAreaView>
@@ -136,6 +173,14 @@ const styles = StyleSheet.create({
   bannerSmall: { color: "#fff", fontSize: 12, opacity: 0.9, letterSpacing: 2, textTransform: "uppercase" },
   bannerTitle: { color: "#fff", fontSize: 36, fontWeight: "800", marginTop: 4 },
   bannerTag: { color: "#fff", fontSize: 14, opacity: 0.95 },
+  bannerLogoWrap: {
+    position: "absolute", top: 14, right: 14,
+    width: 64, height: 64, borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "#fff",
+  },
+  bannerLogo: { width: 54, height: 54 },
   section: { marginTop: 24 },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, marginBottom: 12 },
   sectionTitle: { fontSize: 22, fontWeight: "700", color: colors.text },
@@ -185,4 +230,13 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   catLabel: { color: "#fff", fontSize: 17, fontWeight: "700" },
+  registerCard: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: 16, padding: 18, backgroundColor: colors.text, borderRadius: radius.card },
+  registerIcon: { width: 56, height: 56, borderRadius: 16, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  registerTitle: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  registerSub: { color: "#fff", fontSize: 12, opacity: 0.85, marginTop: 2 },
+  registerBtn: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", marginTop: 8, backgroundColor: colors.whatsapp, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  registerBtnText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  footer: { alignItems: "center", marginTop: 24, paddingTop: 18, borderTopWidth: 1, borderTopColor: colors.border, marginHorizontal: 16 },
+  footerText: { fontSize: 11, color: colors.muted, letterSpacing: 1, textTransform: "uppercase" },
+  footerName: { fontSize: 14, fontWeight: "700", color: colors.text, marginTop: 4 },
 });

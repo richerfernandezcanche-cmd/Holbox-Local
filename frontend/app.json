@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
+    "name": "Holbox",
+    "slug": "holbox",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
+    "scheme": "holbox",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "web": {
@@ -19,12 +19,11 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#000"
+          "backgroundColor": "#00B4D8"
         }
       ],
-      "expo-web-browser",
       [
         "expo-image-picker",
         {
@@ -44,7 +43,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#000"
+        "backgroundColor": "#00B4D8"
       },
       "edgeToEdgeEnabled": true,
       "permissions": ["READ_MEDIA_IMAGES", "READ_EXTERNAL_STORAGE"]
