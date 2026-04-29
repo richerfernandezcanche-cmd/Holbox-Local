@@ -69,6 +69,12 @@ class BusinessIn(BaseModel):
 class Business(BusinessIn):
     id: str
     created_at: datetime
+    loves: int = 0
+    clicks: dict = Field(default_factory=lambda: {"whatsapp": 0, "instagram": 0, "facebook": 0, "maps": 0})
+
+
+class ClickAction(BaseModel):
+    action: str  # whatsapp | instagram | facebook | maps
 
 
 # -------- Auth helpers --------
@@ -184,6 +190,49 @@ async def delete_business(biz_id: str, _: dict = Depends(require_admin)):
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Business not found")
     return {"ok": True}
+
+
+# -------- Engagement (public) --------
+VALID_CLICK_ACTIONS = {"whatsapp", "instagram", "facebook", "maps"}
+
+@api_router.post("/businesses/{biz_id}/love")
+async def love_business(biz_id: str):
+    res = await db.businesses.find_one_and_update(
+        {"id": biz_id},
+        {"$inc": {"loves": 1}},
+        projection={"_id": 0, "loves": 1, "id": 1},
+        return_document=True,
+    )
+    if not res:
+        raise HTTPException(status_code=404, detail="Business not found")
+    return {"id": biz_id, "loves": res.get("loves", 1)}
+
+@api_router.post("/businesses/{biz_id}/click")
+async def click_business(biz_id: str, payload: ClickAction):
+    action = payload.action
+    if action not in VALID_CLICK_ACTIONS:
+        raise HTTPException(status_code=400, detail=f"Invalid action. Must be one of {sorted(VALID_CLICK_ACTIONS)}")
+    res = await db.businesses.find_one_and_update(
+        {"id": biz_id},
+        {"$inc": {f"clicks.{action}": 1}},
+        projection={"_id": 0, "clicks": 1, "id": 1},
+        return_document=True,
+    )
+    if not res:
+        raise HTTPException(status_code=404, detail="Business not found")
+    return {"id": biz_id, "clicks": res.get("clicks", {})}
+
+@api_router.get("/businesses/{biz_id}/stats")
+async def business_stats(biz_id: str, _: dict = Depends(require_admin)):
+    item = await db.businesses.find_one(
+        {"id": biz_id},
+        {"_id": 0, "id": 1, "name": 1, "loves": 1, "clicks": 1},
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="Business not found")
+    item.setdefault("loves", 0)
+    item.setdefault("clicks", {"whatsapp": 0, "instagram": 0, "facebook": 0, "maps": 0})
+    return item
 
 
 @api_router.get("/")

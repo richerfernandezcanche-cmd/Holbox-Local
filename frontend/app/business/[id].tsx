@@ -8,6 +8,7 @@ import { useLang } from "../../src/i18n";
 import { colors, radius, shadow } from "../../src/theme";
 import api from "../../src/api";
 import { Business, openExternal } from "../../src/utils";
+import HeartButton from "../../src/HeartButton";
 
 const { width } = Dimensions.get("window");
 
@@ -74,12 +75,21 @@ export default function BusinessDetail() {
             <Ionicons name="location-outline" size={13} color={colors.primary} /> {t(b.zone as any) || b.zone}
           </Text>
           {b.price ? <Text style={styles.price}>{b.price}</Text> : null}
+
+          {/* Love + share row */}
+          <View style={styles.engageRow}>
+            <View style={styles.heartWrap}>
+              <HeartButton bizId={b.id} initialCount={b.loves || 0} size={26} testID="detail-heart" />
+              <Text style={styles.heartLabel}>{t("loved")}</Text>
+            </View>
+          </View>
+
           {b.description ? <Text style={styles.desc}>{b.description}</Text> : null}
 
           <Text style={styles.section}>{t("contact")}</Text>
           <View style={styles.actions}>
             {b.whatsapp ? (
-              <TouchableOpacity style={styles.waBtn} onPress={() => openExternal(b.whatsapp)} testID="detail-wa">
+              <TouchableOpacity style={styles.waBtn} onPress={() => openExternal(b.whatsapp, b.id, "whatsapp")} testID="detail-wa">
                 <Ionicons name="logo-whatsapp" size={20} color="#fff" />
                 <Text style={styles.waText}>{t("contactWa")}</Text>
               </TouchableOpacity>
@@ -87,17 +97,17 @@ export default function BusinessDetail() {
             {!isTaxi && (
               <View style={styles.iconRow}>
                 {b.instagram ? (
-                  <TouchableOpacity style={[styles.iconBtn, { backgroundColor: "#FCE5EE" }]} onPress={() => openExternal(b.instagram)} testID="detail-ig">
+                  <TouchableOpacity style={[styles.iconBtn, { backgroundColor: "#FCE5EE" }]} onPress={() => openExternal(b.instagram, b.id, "instagram")} testID="detail-ig">
                     <Ionicons name="logo-instagram" size={20} color={colors.instagram} />
                   </TouchableOpacity>
                 ) : null}
                 {b.facebook ? (
-                  <TouchableOpacity style={[styles.iconBtn, { backgroundColor: "#E5EDFB" }]} onPress={() => openExternal(b.facebook)} testID="detail-fb">
+                  <TouchableOpacity style={[styles.iconBtn, { backgroundColor: "#E5EDFB" }]} onPress={() => openExternal(b.facebook, b.id, "facebook")} testID="detail-fb">
                     <Ionicons name="logo-facebook" size={20} color={colors.facebook} />
                   </TouchableOpacity>
                 ) : null}
                 {b.maps ? (
-                  <TouchableOpacity style={[styles.mapsBtn, shadow.card]} onPress={() => openExternal(b.maps)} testID="detail-maps">
+                  <TouchableOpacity style={[styles.mapsBtn, shadow.card]} onPress={() => openExternal(b.maps, b.id, "maps")} testID="detail-maps">
                     <Ionicons name="navigate-outline" size={18} color={colors.text} />
                     <Text style={styles.mapsText}>{t("howToGet")}</Text>
                   </TouchableOpacity>
@@ -135,4 +145,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: 48, height: 48, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   mapsBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999, backgroundColor: colors.sand },
   mapsText: { fontSize: 14, fontWeight: "700", color: colors.text },
+  engageRow: { flexDirection: "row", alignItems: "center", marginTop: 12 },
+  heartWrap: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.sand, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  heartLabel: { fontSize: 13, color: colors.text, fontWeight: "600" },
 });

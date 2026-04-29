@@ -115,9 +115,73 @@ backend:
     priority: "high"
     needs_retesting: false
     status_history:
+        - working: true
+          agent: "testing"
+          comment: "All multi-image CRUD endpoints verified end-to-end."
+
+  - task: "Public love endpoint POST /api/businesses/{id}/love"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
         - working: "NA"
           agent: "main"
-          comment: "Backend already supports `images` field on Business model. Need quick re-test that POST/PUT accept array of base64 strings and that GET returns them. Also confirm /featured and /businesses/{id} return images."
+          comment: "Increments business.loves and returns new total. No auth required. Working in supervisor logs (200 OK observed)."
+        - working: true
+          agent: "testing"
+          comment: |
+            Verified end-to-end via /app/backend_test.py against https://holbox-local.preview.emergentagent.com/api on a freshly created temp business.
+              • 3 sequential POST /love calls returned loves=1, 2, 3 respectively (200 OK each).
+              • Subsequent GET /api/businesses/{id} returns loves=3 (persistence confirmed).
+              • POST /love on a non-existent UUID → 404 with detail "Business not found".
+              • Endpoint is public (no Authorization header required).
+
+  - task: "Public click tracking POST /api/businesses/{id}/click"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Body {action: whatsapp|instagram|facebook|maps}, increments clicks.<action>. Validates action enum returning 400 on invalid value."
+        - working: true
+          agent: "testing"
+          comment: |
+            Verified via /app/backend_test.py.
+              • action=whatsapp → 200, clicks.whatsapp=1
+              • action=instagram → 200, clicks.instagram=1
+              • action=facebook → 200, clicks.facebook=1
+              • action=maps → 200, clicks.maps=1
+              • action="invalid" → 400 with detail "Invalid action. Must be one of ['facebook', 'instagram', 'maps', 'whatsapp']" (mentions valid actions).
+              • Body without `action` key → 422 (Pydantic validation, missing field).
+              • GET /api/businesses/{id} after the four clicks returns clicks dict with all four counters set to 1.
+              • Endpoint is public (no Authorization header required).
+
+  - task: "Admin stats endpoint GET /api/businesses/{id}/stats"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Admin-only endpoint that returns the loves and clicks dict for a specific business."
+        - working: true
+          agent: "testing"
+          comment: |
+            Verified via /app/backend_test.py.
+              • Without auth → 401 {"detail": "Not authenticated"}.
+              • With admin Bearer token → 200 with response keys exactly {id, name, loves, clicks}; loves=3 and clicks dict matches the increments performed in the same test run.
+              • Cleanup DELETE of the temp business succeeded (200), and subsequent GET returned 404, confirming isolation.
+              • (Non-admin user role not testable: only admin credentials are seeded, per review request – skipped intentionally.)
         - working: true
           agent: "testing"
           comment: |
@@ -204,8 +268,7 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus:
-    - "Multi-image support on Business endpoints (images: string[])"
+  current_focus: []
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -215,3 +278,11 @@ agent_communication:
       message: |
         Frontend V2 features verified visually after fixing broken app.json and restarting Expo.
         Please retest backend POST/PUT /api/businesses with `images` array (base64) and confirm GET endpoints return them. Use admin creds in /app/memory/test_credentials.md.
+    - agent: "testing"
+      message: |
+        Engagement endpoints round complete – all 23 backend checks PASS in /app/backend_test.py against https://holbox-local.preview.emergentagent.com/api.
+          • POST /api/businesses/{id}/love (public): increments correctly (1→2→3), persists, 404 on bad id.
+          • POST /api/businesses/{id}/click (public): all 4 actions work; invalid action → 400 with valid actions listed; missing action → 422; counters persist in clicks dict.
+          • GET /api/businesses/{id}/stats (admin): 401 without auth, 200 with admin returning {id,name,loves,clicks}.
+          • Regression: /auth/login admin & wrong-password, /businesses, /businesses/featured, ?category=taxis, POST/PUT/DELETE with images[] all return 200 and behave correctly.
+        Cleanup of the temp business succeeded (DELETE → 200, GET → 404). No critical or minor issues observed. Marked the three engagement tasks as working: true, needs_retesting: false.

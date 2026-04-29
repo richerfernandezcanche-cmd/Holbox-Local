@@ -1,9 +1,14 @@
 import { Linking, Platform } from "react-native";
+import api from "./api";
 
-export async function openExternal(url?: string) {
+export async function openExternal(url?: string, trackBizId?: string, action?: "whatsapp" | "instagram" | "facebook" | "maps") {
   if (!url) return;
   const u = url.trim();
   if (!u) return;
+  // Fire-and-forget click tracking (don't block link)
+  if (trackBizId && action) {
+    api.post(`/businesses/${trackBizId}/click`, { action }).catch(() => {});
+  }
   try {
     if (Platform.OS === "web") {
       window.open(u, "_blank");
@@ -33,4 +38,6 @@ export type Business = {
   price: string;
   featured: boolean;
   order: number;
+  loves?: number;
+  clicks?: { whatsapp?: number; instagram?: number; facebook?: number; maps?: number };
 };

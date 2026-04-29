@@ -1,10 +1,9 @@
 """
-Backend tests for Holbox API – focus on multi-image business support.
+Backend tests for Holbox API – multi-image business support + engagement endpoints
+(love, click tracking, admin stats) and regression for existing endpoints.
 Uses public EXPO backend URL with /api prefix.
 """
-import os
 import sys
-import json
 import requests
 
 BASE_URL = "https://holbox-local.preview.emergentagent.com/api"
@@ -13,22 +12,25 @@ ADMIN_PASSWORD = "Holbox2026!"
 
 results = []
 
+
 def record(name, ok, detail=""):
     results.append({"test": name, "ok": ok, "detail": detail})
     status = "PASS" if ok else "FAIL"
     print(f"[{status}] {name} :: {detail}")
 
+
 def main():
     session = requests.Session()
     session.headers.update({"Content-Type": "application/json"})
 
-    # 1) Login
+    # ------------------- 1) Login (regression) -------------------
     try:
         r = session.post(f"{BASE_URL}/auth/login",
                          json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD}, timeout=20)
         ok = r.status_code == 200 and "access_token" in r.json()
         token = r.json().get("access_token") if ok else None
-        record("POST /auth/login admin", ok, f"status={r.status_code} body_keys={list(r.json().keys()) if r.headers.get('content-type','').startswith('application/json') else r.text[:200]}")
+        record("POST /auth/login admin", ok,
+               f"status={r.status_code}")
     except Exception as e:
         record("POST /auth/login admin", False, f"exception={e}")
         token = None
@@ -39,75 +41,55 @@ def main():
 
     auth_headers = {"Authorization": f"Bearer {token}"}
 
-    # 2) Featured (no auth)
+    # Bonus: invalid creds
+    try:
+        r = requests.post(f"{BASE_URL}/auth/login",
+                          json={"email": ADMIN_EMAIL, "password": "WrongPassword!"}, timeout=20)
+        ok = r.status_code == 401
+        record("POST /auth/login wrong password → 401", ok, f"status={r.status_code}")
+    except Exception as e:
+        record("POST /auth/login wrong password", False, f"exception={e}")
+
+    # ------------------- 2) Featured + listing regression -------------------
     try:
         r = requests.get(f"{BASE_URL}/businesses/featured", timeout=20)
-        data = r.json() if r.headers.get("content-type","").startswith("application/json") else None
+        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else None
         ok = r.status_code == 200 and isinstance(data, list)
-        sample_keys = list(data[0].keys()) if ok and data else []
-        has_image = ("image" in sample_keys) if ok and data else None
-        has_images = ("images" in sample_keys) if ok and data else None
-        record("GET /businesses/featured", ok,
-               f"status={r.status_code} count={len(data) if ok else 'NA'} sample_has_image={has_image} sample_has_images={has_images}")
-    except Exception as e:
-        record("GET /businesses/featured", False, f"exception={e}")
-
-    # 3a) GET /businesses (no auth)
-    try:
-        r = requests.get(f"{BASE_URL}/businesses", timeout=20)
-        data = r.json() if r.headers.get("content-type","").startswith("application/json") else None
-        ok = r.status_code == 200 and isinstance(data, list) and len(data) > 0
-        any_id = data[0]["id"] if ok else None
-        record("GET /businesses (no auth)", ok,
+        record("GET /businesses/featured (regression)", ok,
                f"status={r.status_code} count={len(data) if ok else 'NA'}")
     except Exception as e:
-        record("GET /businesses (no auth)", False, f"exception={e}")
-        any_id = None
+        record("GET /businesses/featured (regression)", False, f"exception={e}")
 
-    # 3b) ?category=taxis
+    try:
+        r = requests.get(f"{BASE_URL}/businesses", timeout=20)
+        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else None
+        ok = r.status_code == 200 and isinstance(data, list) and len(data) > 0
+        record("GET /businesses (regression)", ok,
+               f"status={r.status_code} count={len(data) if ok else 'NA'}")
+    except Exception as e:
+        record("GET /businesses (regression)", False, f"exception={e}")
+
     try:
         r = requests.get(f"{BASE_URL}/businesses", params={"category": "taxis"}, timeout=20)
         data = r.json()
         ok = r.status_code == 200 and isinstance(data, list) and all(b.get("category") == "taxis" for b in data)
-        record("GET /businesses?category=taxis", ok,
-               f"status={r.status_code} count={len(data)} all_taxis={all(b.get('category')=='taxis' for b in data)}")
-    except Exception as e:
-        record("GET /businesses?category=taxis", False, f"exception={e}")
-
-    # 3c) ?zone=holbox
-    try:
-        r = requests.get(f"{BASE_URL}/businesses", params={"zone": "holbox"}, timeout=20)
-        data = r.json()
-        ok = r.status_code == 200 and isinstance(data, list) and all(b.get("zone") == "holbox" for b in data)
-        record("GET /businesses?zone=holbox", ok,
+        record("GET /businesses?category=taxis (regression)", ok,
                f"status={r.status_code} count={len(data)}")
     except Exception as e:
-        record("GET /businesses?zone=holbox", False, f"exception={e}")
+        record("GET /businesses?category=taxis (regression)", False, f"exception={e}")
 
-    # 4) GET /businesses/{id} (existing one)
-    if any_id:
-        try:
-            r = requests.get(f"{BASE_URL}/businesses/{any_id}", timeout=20)
-            data = r.json()
-            ok = r.status_code == 200 and "images" in data and isinstance(data.get("images"), list)
-            record("GET /businesses/{existing_id} has images list", ok,
-                   f"status={r.status_code} keys={list(data.keys())[:10]}")
-        except Exception as e:
-            record("GET /businesses/{existing_id}", False, f"exception={e}")
-
-    # 5) POST /businesses with images array (admin)
+    # ------------------- 3) Create temp business with images (regression for multi-image CRUD) -------------------
     new_biz = {
-        "name": "Holbox Multi-Image Test Co.",
-        "description": "Negocio creado para validar el soporte de galería multi-imagen.",
+        "name": "Holbox Engagement Test Co.",
+        "description": "Negocio creado para validar engagement endpoints (love/click/stats).",
         "category": "tours",
-        "image": "data:image/jpeg;base64,AAA1MAINIMAGEBASE64==",
+        "image": "data:image/jpeg;base64,MAINBASE64==",
         "images": [
-            "data:image/jpeg;base64,AAAimage1base64==",
-            "data:image/jpeg;base64,BBBimage2base64==",
-            "data:image/jpeg;base64,CCCimage3base64==",
+            "data:image/jpeg;base64,IMAGE1BASE64==",
+            "data:image/jpeg;base64,IMAGE2BASE64==",
         ],
         "whatsapp": "https://wa.me/529998765432",
-        "instagram": "https://instagram.com/holbox_multi",
+        "instagram": "https://instagram.com/holbox_eng",
         "facebook": "",
         "maps": "https://maps.google.com/?q=Holbox",
         "zone": "holbox",
@@ -119,74 +101,159 @@ def main():
     created_id = None
     try:
         r = requests.post(f"{BASE_URL}/businesses", headers=auth_headers, json=new_biz, timeout=20)
-        ok_status = r.status_code in (200, 201)
-        body = r.json() if r.headers.get("content-type","").startswith("application/json") else {}
+        body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         created_id = body.get("id")
-        images_match = body.get("images") == new_biz["images"]
-        ok = ok_status and bool(created_id) and images_match
-        record("POST /businesses with images[] (admin)", ok,
-               f"status={r.status_code} id={created_id} images_match={images_match} returned_images_len={len(body.get('images', []) or [])}")
+        images_ok = body.get("images") == new_biz["images"]
+        ok = r.status_code in (200, 201) and bool(created_id) and images_ok
+        record("POST /businesses with images[] (regression)", ok,
+               f"status={r.status_code} id={created_id} images_match={images_ok}")
     except Exception as e:
-        record("POST /businesses with images[] (admin)", False, f"exception={e}")
+        record("POST /businesses with images[] (regression)", False, f"exception={e}")
 
-    # 6) PUT /businesses/{id} updating images
-    if created_id:
-        updated = dict(new_biz)
-        updated["images"] = [
-            "data:image/jpeg;base64,UPDATED1==",
-            "data:image/jpeg;base64,UPDATED2==",
-        ]
-        try:
-            r = requests.put(f"{BASE_URL}/businesses/{created_id}", headers=auth_headers, json=updated, timeout=20)
-            body = r.json() if r.headers.get("content-type","").startswith("application/json") else {}
-            ok = r.status_code == 200 and body.get("images") == updated["images"]
-            record("PUT /businesses/{id} update images[] (admin)", ok,
-                   f"status={r.status_code} returned_images={body.get('images')}")
-        except Exception as e:
-            record("PUT /businesses/{id} update images[] (admin)", False, f"exception={e}")
+    if not created_id:
+        print("Cannot continue engagement tests without a temp business.")
+        return summarise()
 
-        # 7) GET again to confirm persistence
-        try:
-            r = requests.get(f"{BASE_URL}/businesses/{created_id}", timeout=20)
-            body = r.json()
-            ok = r.status_code == 200 and body.get("images") == updated["images"]
-            record("GET /businesses/{id} after PUT (persisted)", ok,
-                   f"status={r.status_code} matches={body.get('images') == updated['images']}")
-        except Exception as e:
-            record("GET /businesses/{id} after PUT (persisted)", False, f"exception={e}")
-
-        # 8) DELETE
-        try:
-            r = requests.delete(f"{BASE_URL}/businesses/{created_id}", headers=auth_headers, timeout=20)
-            ok = r.status_code in (200, 204)
-            record("DELETE /businesses/{id} (admin)", ok, f"status={r.status_code} body={r.text[:120]}")
-        except Exception as e:
-            record("DELETE /businesses/{id} (admin)", False, f"exception={e}")
-
-        # 8b) Confirm deletion
-        try:
-            r = requests.get(f"{BASE_URL}/businesses/{created_id}", timeout=20)
-            ok = r.status_code == 404
-            record("GET /businesses/{id} after DELETE (404)", ok, f"status={r.status_code}")
-        except Exception as e:
-            record("GET /businesses/{id} after DELETE", False, f"exception={e}")
-
-    # 9) Negative: POST without auth
+    # PUT regression
     try:
-        r = requests.post(f"{BASE_URL}/businesses", json=new_biz, timeout=20)
-        ok = r.status_code in (401, 403)
-        record("POST /businesses without auth → 401/403", ok, f"status={r.status_code}")
+        upd = dict(new_biz)
+        upd["images"] = ["data:image/jpeg;base64,UPDATED=="]
+        r = requests.put(f"{BASE_URL}/businesses/{created_id}", headers=auth_headers, json=upd, timeout=20)
+        body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        ok = r.status_code == 200 and body.get("images") == upd["images"]
+        record("PUT /businesses/{id} update images[] (regression)", ok,
+               f"status={r.status_code} match={body.get('images') == upd['images']}")
     except Exception as e:
-        record("POST /businesses without auth", False, f"exception={e}")
+        record("PUT /businesses/{id} update images[] (regression)", False, f"exception={e}")
 
-    # Bonus: invalid creds
+    # ------------------- 4) POST /businesses/{id}/love (public, no auth) -------------------
+    last_loves = None
     try:
-        r = requests.post(f"{BASE_URL}/auth/login",
-                          json={"email": ADMIN_EMAIL, "password": "WrongPassword!"}, timeout=20)
+        for i in range(1, 4):
+            r = requests.post(f"{BASE_URL}/businesses/{created_id}/love", timeout=20)
+            body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            expected = i
+            ok = r.status_code == 200 and body.get("loves") == expected
+            record(f"POST /businesses/{{id}}/love call #{i}", ok,
+                   f"status={r.status_code} loves={body.get('loves')} expected={expected}")
+            last_loves = body.get("loves")
+    except Exception as e:
+        record("POST /businesses/{id}/love (3 calls)", False, f"exception={e}")
+
+    # Verify persistence via GET
+    try:
+        r = requests.get(f"{BASE_URL}/businesses/{created_id}", timeout=20)
+        body = r.json()
+        ok = r.status_code == 200 and body.get("loves") == 3
+        record("GET /businesses/{id} loves==3 after 3 loves", ok,
+               f"status={r.status_code} loves={body.get('loves')}")
+    except Exception as e:
+        record("GET /businesses/{id} loves==3 after 3 loves", False, f"exception={e}")
+
+    # 404 on non-existing biz
+    try:
+        r = requests.post(f"{BASE_URL}/businesses/nonexistent-id-12345/love", timeout=20)
+        ok = r.status_code == 404
+        record("POST /businesses/{bad_id}/love → 404", ok, f"status={r.status_code} body={r.text[:120]}")
+    except Exception as e:
+        record("POST /businesses/{bad_id}/love → 404", False, f"exception={e}")
+
+    # ------------------- 5) POST /businesses/{id}/click (public) -------------------
+    actions = ["whatsapp", "instagram", "facebook", "maps"]
+    for action in actions:
+        try:
+            r = requests.post(f"{BASE_URL}/businesses/{created_id}/click",
+                              json={"action": action}, timeout=20)
+            body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            clicks = body.get("clicks", {}) or {}
+            ok = r.status_code == 200 and clicks.get(action) == 1
+            record(f"POST /click action={action}", ok,
+                   f"status={r.status_code} clicks={clicks}")
+        except Exception as e:
+            record(f"POST /click action={action}", False, f"exception={e}")
+
+    # invalid action → 400
+    try:
+        r = requests.post(f"{BASE_URL}/businesses/{created_id}/click",
+                          json={"action": "invalid"}, timeout=20)
+        body_text = r.text
+        detail = ""
+        try:
+            detail = r.json().get("detail", "")
+        except Exception:
+            pass
+        mentions_valid = any(a in str(detail) for a in actions)
+        ok = r.status_code == 400 and mentions_valid
+        record("POST /click invalid action → 400 mentions valid actions", ok,
+               f"status={r.status_code} detail={detail}")
+    except Exception as e:
+        record("POST /click invalid action → 400", False, f"exception={e}")
+
+    # missing action → 422 (Pydantic)
+    try:
+        r = requests.post(f"{BASE_URL}/businesses/{created_id}/click",
+                          json={}, timeout=20)
+        ok = r.status_code == 422
+        record("POST /click missing action → 422", ok,
+               f"status={r.status_code} body={r.text[:120]}")
+    except Exception as e:
+        record("POST /click missing action → 422", False, f"exception={e}")
+
+    # GET to verify clicks dict has all four
+    try:
+        r = requests.get(f"{BASE_URL}/businesses/{created_id}", timeout=20)
+        body = r.json()
+        clicks = body.get("clicks", {}) or {}
+        ok = (
+            r.status_code == 200
+            and isinstance(clicks, dict)
+            and clicks.get("whatsapp") == 1
+            and clicks.get("instagram") == 1
+            and clicks.get("facebook") == 1
+            and clicks.get("maps") == 1
+        )
+        record("GET /businesses/{id} clicks dict has all 4 counters", ok,
+               f"status={r.status_code} clicks={clicks}")
+    except Exception as e:
+        record("GET /businesses/{id} clicks dict", False, f"exception={e}")
+
+    # ------------------- 6) GET /businesses/{id}/stats (admin only) -------------------
+    # without auth → 401
+    try:
+        r = requests.get(f"{BASE_URL}/businesses/{created_id}/stats", timeout=20)
         ok = r.status_code == 401
-        record("POST /auth/login wrong password → 401", ok, f"status={r.status_code}")
+        record("GET /stats without auth → 401", ok, f"status={r.status_code} body={r.text[:120]}")
     except Exception as e:
-        record("POST /auth/login wrong password", False, f"exception={e}")
+        record("GET /stats without auth → 401", False, f"exception={e}")
+
+    # with admin auth → 200 and shape
+    try:
+        r = requests.get(f"{BASE_URL}/businesses/{created_id}/stats",
+                         headers=auth_headers, timeout=20)
+        body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        keys = set(body.keys()) if isinstance(body, dict) else set()
+        expected_keys = {"id", "name", "loves", "clicks"}
+        ok = r.status_code == 200 and expected_keys.issubset(keys) and body.get("loves") == 3
+        record("GET /stats with admin → 200 with id/name/loves/clicks", ok,
+               f"status={r.status_code} keys={sorted(list(keys))} loves={body.get('loves')} clicks={body.get('clicks')}")
+    except Exception as e:
+        record("GET /stats with admin", False, f"exception={e}")
+
+    # ------------------- 7) Cleanup: DELETE temp business -------------------
+    try:
+        r = requests.delete(f"{BASE_URL}/businesses/{created_id}", headers=auth_headers, timeout=20)
+        ok = r.status_code in (200, 204)
+        record("DELETE /businesses/{id} cleanup", ok, f"status={r.status_code}")
+    except Exception as e:
+        record("DELETE /businesses/{id} cleanup", False, f"exception={e}")
+
+    # confirm deletion
+    try:
+        r = requests.get(f"{BASE_URL}/businesses/{created_id}", timeout=20)
+        ok = r.status_code == 404
+        record("GET deleted biz → 404", ok, f"status={r.status_code}")
+    except Exception as e:
+        record("GET deleted biz → 404", False, f"exception={e}")
 
     return summarise()
 

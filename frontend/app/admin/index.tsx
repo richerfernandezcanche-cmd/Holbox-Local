@@ -101,6 +101,30 @@ export default function AdminHome() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowName}>{b.name}</Text>
                 <Text style={styles.rowMeta}>{t(b.category as any) || b.category} · {t(b.zone as any) || b.zone}</Text>
+                <View style={styles.statsRow}>
+                  <View style={styles.statPill}>
+                    <Ionicons name="heart" size={11} color={colors.instagram} />
+                    <Text style={styles.statText}>{b.loves || 0}</Text>
+                  </View>
+                  {(b.clicks?.whatsapp || 0) > 0 && (
+                    <View style={styles.statPill}>
+                      <Ionicons name="logo-whatsapp" size={11} color={colors.whatsapp} />
+                      <Text style={styles.statText}>{b.clicks?.whatsapp || 0}</Text>
+                    </View>
+                  )}
+                  {(b.clicks?.maps || 0) > 0 && (
+                    <View style={styles.statPill}>
+                      <Ionicons name="navigate" size={11} color={colors.primary} />
+                      <Text style={styles.statText}>{b.clicks?.maps || 0}</Text>
+                    </View>
+                  )}
+                  {(b.clicks?.instagram || 0) > 0 && (
+                    <View style={styles.statPill}>
+                      <Ionicons name="logo-instagram" size={11} color={colors.instagram} />
+                      <Text style={styles.statText}>{b.clicks?.instagram || 0}</Text>
+                    </View>
+                  )}
+                </View>
                 {b.featured ? (
                   <View style={styles.featTag}>
                     <Ionicons name="star" size={11} color={colors.primary} />
@@ -150,6 +174,9 @@ const styles = StyleSheet.create({
   rowMeta: { fontSize: 12, color: colors.muted, marginTop: 2 },
   featTag: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginTop: 4, backgroundColor: colors.sand, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   featTagText: { fontSize: 10, fontWeight: "700", color: colors.text },
+  statsRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 4 },
+  statPill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 },
+  statText: { fontSize: 10, fontWeight: "700", color: colors.text },
   actions: { flexDirection: "row", gap: 6 },
   actBtn: { width: 36, height: 36, borderRadius: 999, backgroundColor: colors.sand, alignItems: "center", justifyContent: "center" },
 });

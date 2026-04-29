@@ -29,6 +29,13 @@ export default function Header({ showBack = false, title }: { showBack?: boolean
       </View>
       <View style={styles.right}>
         <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={() => router.push("/favorites")}
+          testID="header-favorites"
+        >
+          <Ionicons name="heart-outline" size={22} color={colors.text} />
+        </TouchableOpacity>
+        <TouchableOpacity
           style={styles.langBtn}
           onPress={() => setLang(lang === "es" ? "en" : "es")}
           testID="lang-toggle"
