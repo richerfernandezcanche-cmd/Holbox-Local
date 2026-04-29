@@ -11,10 +11,18 @@ import { Business, openExternal } from "../../src/utils";
 import HeartButton from "../../src/HeartButton";
 import { isOpenNow, formatHours, DAY_KEYS } from "../../src/hours";
 
-const PUBLIC_BASE_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "https://holbox-local.preview.emergentagent.com").replace(/\/api\/?$/, "");
+function getPublicBaseUrl(): string {
+  const envUrl = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/api\/?$/, "");
+  if (envUrl) return envUrl;
+  // On web, use the current origin so links always match the deployed domain
+  if (Platform.OS === "web" && typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin;
+  }
+  return "";
+}
 
 async function shareBusiness(b: Business, t: (k: any) => string) {
-  const url = `${PUBLIC_BASE_URL}/business/${b.id}`;
+  const url = `${getPublicBaseUrl()}/business/${b.id}`;
   const message = `${b.name} en Holbox\n${b.description ? b.description + "\n" : ""}${url}`;
   try {
     if (Platform.OS === "web") {
